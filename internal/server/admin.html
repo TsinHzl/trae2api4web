@@ -618,6 +618,7 @@ function renderUsage(d){
       + '<td class="mono">'+esc(r.model||'-')+'</td>'
       + '<td><div>'+esc(r.account_name||'(未命名)')+'</div><div class="uid mono">'+esc(r.account_uid||'-')+'</div></td>'
       + '<td class="mono">'+fmt(r.input_tokens)+' / '+fmt(r.output_tokens)+'</td>'
+      + '<td class="mono">'+esc(r.effort||'-')+'</td>'
       + '<td class="mono">'+fmtMs(r.first_token_ms)+'</td>'
       + '<td class="mono">'+fmtMs(r.duration_ms)+'</td>'
       + '<td>'+stream+'</td>'
@@ -629,7 +630,7 @@ function renderUsage(d){
     return;
   }
   el.innerHTML = '<table class="accts"><thead><tr>'
-    + '<th>时间</th><th>协议</th><th>模型</th><th>账号</th><th>输入/输出</th><th>首字</th><th>耗时</th><th>流式</th><th>状态</th>'
+    + '<th>时间</th><th>协议</th><th>模型</th><th>账号</th><th>输入/输出</th><th>思考深度</th><th>首字</th><th>耗时</th><th>流式</th><th>状态</th>'
     + '</tr></thead><tbody>'+rows+'</tbody></table>';
 }
 

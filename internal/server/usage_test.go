@@ -342,6 +342,46 @@ func TestUsageStoreAddCloseRace(t *testing.T) {
 	}
 }
 
+// TestEffortFromBody 覆盖三条客户端的思考深度写法与缺省情况。
+func TestEffortFromBody(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+		want string
+	}{
+		{"openai 顶层 reasoning_effort", `{"model":"glm-5.2","reasoning_effort":"high"}`, "high"},
+		{"anthropic output_config.effort", `{"model":"claude-x","output_config":{"effort":"max"}}`, "max"},
+		{"gpt 系 reasoning.effort", `{"model":"gpt-5.6","reasoning":{"effort":"xhigh"}}`, "xhigh"},
+		{"顶层优先于嵌套", `{"reasoning_effort":"low","output_config":{"effort":"high"}}`, "low"},
+		{"客户端未传", `{"model":"glm-5.2"}`, ""},
+		{"空字符串视为未传", `{"reasoning_effort":""}`, ""},
+		{"非法 JSON", `{not json`, ""},
+		{"嵌套非对象", `{"output_config":"high"}`, ""},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			if got := effortFromBody([]byte(c.body)); got != c.want {
+				t.Errorf("effortFromBody=%q want %q", got, c.want)
+			}
+		})
+	}
+}
+
+// TestUsageTrackerSetEffort 空值不得覆盖已记录档位。
+func TestUsageTrackerSetEffort(t *testing.T) {
+	s := NewUsageStore()
+	defer s.Close()
+	tr := &usageTracker{store: s}
+	tr.setEffort("")
+	tr.setEffort("high")
+	tr.setEffort("")
+	tr.done(200)
+	recs := s.Recent(1)
+	if len(recs) != 1 || recs[0].Effort != "high" {
+		t.Fatalf("records=%+v want effort=high", recs)
+	}
+}
+
 // TestUsageStoreAddAfterClose Close 之后 Add 安全降级（丢弃，不 panic/阻塞）。
 func TestUsageStoreAddAfterClose(t *testing.T) {
 	s, err := OpenUsageStore(filepath.Join(t.TempDir(), "usage.jsonl"))

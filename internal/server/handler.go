@@ -349,6 +349,7 @@ func (h *Handler) chatCompletions(w http.ResponseWriter, r *http.Request) {
 
 	// 用量日志：进入账号轮转后开始记录（未知模型的 400 不计入）。
 	tr := h.newUsage("openai", configName, peek.Stream, r.Header.Get("User-Agent"))
+	tr.setEffort(effortFromBody(body))
 
 	tried := map[string]bool{}
 	var lastErr error

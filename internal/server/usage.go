@@ -48,6 +48,7 @@ type UsageRecord struct {
 	Status       int       `json:"status"`
 	UserAgent    string    `json:"user_agent,omitempty"`
 	Error        string    `json:"error,omitempty"`
+	Effort       string    `json:"effort,omitempty"` // 思考深度档位，空 = 客户端未指定
 
 	// 内部高精度计时（微秒），仅用于汇总均值，不参与 JSON 输出。
 	// 毫秒字段会被截断，<1ms 的样本若只按毫秒统计会系统性拉高均值。
@@ -584,6 +585,15 @@ func (t *usageTracker) setError(label string) {
 	t.rec.Error = label
 }
 
+// setEffort 记录客户端请求的思考深度档位（空值不覆盖已记录值）。
+func (t *usageTracker) setEffort(effort string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if effort != "" {
+		t.rec.Effort = effort
+	}
+}
+
 // done 收尾并写入存储；重复调用只记录一次（以首次状态为准）。
 func (t *usageTracker) done(status int) {
 	t.mu.Lock()
@@ -606,6 +616,29 @@ func (t *usageTracker) done(status int) {
 }
 
 // jsonInt 读取 JSON 数字字段，兼容解码后的多种数值形态；缺失或非法返回 0。
+// effortFromBody 从原始请求体提取思考深度档位（仅记录，不改变上游行为）。
+// 兼容三种客户端写法：OpenAI 顶层 reasoning_effort、Anthropic output_config.effort、
+// GPT 系 reasoning.effort；均未携带时返回空串。
+func effortFromBody(body []byte) string {
+	var m map[string]any
+	if err := json.Unmarshal(body, &m); err != nil {
+		return ""
+	}
+	if v, ok := m["reasoning_effort"].(string); ok && v != "" {
+		return v
+	}
+	for _, key := range []string{"output_config", "reasoning"} {
+		obj, ok := m[key].(map[string]any)
+		if !ok {
+			continue
+		}
+		if v, ok := obj["effort"].(string); ok && v != "" {
+			return v
+		}
+	}
+	return ""
+}
+
 func jsonInt(m map[string]any, key string) int {
 	switch v := m[key].(type) {
 	case float64:

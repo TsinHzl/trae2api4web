@@ -85,6 +85,7 @@ func (h *Handler) anthropicMessages(w http.ResponseWriter, r *http.Request) {
 
 	// 用量日志：进入账号轮转后开始记录（请求校验失败不计入）。
 	tr := h.newUsage("anthropic", configName, req.Stream, r.Header.Get("User-Agent"))
+	tr.setEffort(effortFromBody(body))
 
 	tried := map[string]bool{}
 	var lastErr error
