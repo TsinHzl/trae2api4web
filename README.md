@@ -72,6 +72,28 @@ curl http://127.0.0.1:7864/v1/models
 curl http://127.0.0.1:7864/status
 ```
 
+### 一键脚本部署（start.sh）
+
+环境要求：Go 1.22+（仅构建时需要）。
+
+```bash
+# 准备配置：.env 必须含 TW2A_ADMIN_PASSWORD，缺失时启动直接报错退出
+cp .env.example .env
+vim .env
+
+# 构建 + 后台启动 + 健康检查（已在运行则先停止再重启）
+./start.sh
+
+# 优雅停止（SIGTERM，最多等 10s，超时升级 SIGKILL）
+./stop.sh
+```
+
+`start.sh` 行为说明：
+
+- 密钥只从根目录 `.env` 读取，无内置默认值；校验先于停止旧实例，配置错误不会导致服务被停掉。
+- 每次启动都强制重新构建：`//go:embed` 将 Web 前端打进二进制，重建才能带上最新页面。
+- 后台常驻：pid 落 `data/trae2api-web.pid`，日志落 `data/trae2api-web.log`；启动后轮询 `/healthz`（最多 10s），成功后自动打开 `/admin`（无 GUI 环境静默跳过）。
+
 ### 本地直接运行
 
 环境要求：Go 1.22+
@@ -150,6 +172,13 @@ curl -X POST http://127.0.0.1:7864/v1/messages \
 项目根目录下提供了便捷的 CLI 运维工具：
 
 ```bash
+# 服务启停：构建 + 后台常驻 + 健康检查 / 优雅停止
+./start.sh
+./stop.sh
+
+# CLI 登录闭环：生成登录链接 → 浏览器登录 → 粘贴回调链接 → 换 Token 落盘（无 Web 面板时的替代方式）
+./login.sh
+
 # 全账号批量签到与 Token 保活
 ./signin.sh
 
@@ -179,7 +208,10 @@ curl -X POST http://127.0.0.1:7864/v1/messages \
 | `TW2A_CALLBACK_PORT` | `18080` | 本地 OAuth 回调端口（设为 0 可关闭） |
 | `TW2A_TIMEOUT_SECONDS` | `120` | 上游请求超时时长（秒） |
 | `TW2A_ERR_THRESHOLD` | `3` | 触发冷却前的连续错误次数 |
-| `TW2A_ERR_COOLDOWN` | `300` | 错误冷却时长（秒） |
+| `TW2A_ERR_COOLDOWN` | `10m` | 错误冷却时长（duration 格式，如 `10m`） |
+| `TW2A_SOFT_RATE` | `60s` | 429 限流短冷却时长 |
+| `TW2A_PLAN_CREDIT` | `12h` | 积分用尽后的长冷却时长 |
+| `TW2A_CHECKIN_HOUR` | `9` | 每日自动签到触发小时 |
 
 ## 安全声明
 
