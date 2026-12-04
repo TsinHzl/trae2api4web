@@ -1,0 +1,13 @@
+services:
+  tw2api:
+    build: .
+    container_name: trae2api-web
+    restart: unless-stopped
+    environment:
+      - TZ=Asia/Shanghai
+      - TW2A_ADMIN_PASSWORD=${TW2A_ADMIN_PASSWORD:?set TW2A_ADMIN_PASSWORD in .env or shell}
+    ports:
+      - "7864:7864"
+    volumes:
+      - ./auths:/app/auths
+      - ./data:/app/data
