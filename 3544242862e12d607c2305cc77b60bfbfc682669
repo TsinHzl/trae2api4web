@@ -1,0 +1,23 @@
+start.sh
+  d88579af1764564d 126-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.1.20",
+  "base_commit_sha": "3544242862e12d607c2305cc77b60bfbfc682669",
+  "prompts": {
+    "d88579af1764564d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e64ab86-a635-47df-8f7c-528fcf2cc7c5",
+        "model": "glm-5.3-flash"
+      },
+      "human_author": "TsinHzl <tsinhzl@icloud.com>",
+      "messages": [],
+      "total_additions": 2,
+      "total_deletions": 1,
+      "accepted_lines": 2,
+      "overriden_lines": 0
+    }
+  }
+}
