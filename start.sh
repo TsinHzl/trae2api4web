@@ -121,9 +121,10 @@ for _ in $(seq 1 50); do
         exit 1
     fi
     if curl -fsS -m 1 -o /dev/null "http://127.0.0.1:$PORT/healthz" 2>/dev/null; then
-        echo "started (pid $pid) — http://127.0.0.1:$PORT"
         # 启动成功后自动打开 admin 页面；无 GUI 环境（如 SSH）下静默忽略失败
         ADMIN_URL="http://127.0.0.1:$PORT/admin"
+        echo "started (pid $pid) — http://127.0.0.1:$PORT"
+        echo "web ui: $ADMIN_URL"
         if command -v open >/dev/null 2>&1; then
             open "$ADMIN_URL" >/dev/null 2>&1 || true
         elif command -v xdg-open >/dev/null 2>&1; then
