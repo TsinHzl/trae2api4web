@@ -1,0 +1,23 @@
+README.md
+  d88579af1764564d 75-96,175-181,211-214
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.1.20",
+  "base_commit_sha": "b9c18034863723ad3e1d6b66e2e0de06491a07f6",
+  "prompts": {
+    "d88579af1764564d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e64ab86-a635-47df-8f7c-528fcf2cc7c5",
+        "model": "glm-5.3-flash"
+      },
+      "human_author": "TsinHzl <tsinhzl@icloud.com>",
+      "messages": [],
+      "total_additions": 33,
+      "total_deletions": 1,
+      "accepted_lines": 33,
+      "overriden_lines": 0
+    }
+  }
+}
