@@ -1,0 +1,31 @@
+internal/server/anthropic.go
+  d88579af1764564d 88
+internal/server/admin.html
+  d88579af1764564d 621,633
+internal/server/usage_test.go
+  d88579af1764564d 345-384
+internal/server/usage.go
+  d88579af1764564d 51,588-596,619-641
+internal/server/handler.go
+  d88579af1764564d 352
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.1.20",
+  "base_commit_sha": "4a3d5868d6c846d24c2358c1ff371e40bd46c7ad",
+  "prompts": {
+    "d88579af1764564d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1e64ab86-a635-47df-8f7c-528fcf2cc7c5",
+        "model": "glm-5.3-flash"
+      },
+      "human_author": "TsinHzl <tsinhzl@icloud.com>",
+      "messages": [],
+      "total_additions": 77,
+      "total_deletions": 1,
+      "accepted_lines": 77,
+      "overriden_lines": 0
+    }
+  }
+}
