@@ -231,6 +231,36 @@ func TestChatUnknownModel400(t *testing.T) {
 	}
 }
 
+func TestMapModelNumericSuffixAlias(t *testing.T) {
+	isolateDynamicModelsCache(t)
+	dynamicModelsCache.Lock()
+	dynamicModelsCache.ids = []upstream.ModelInfo{{ID: "deepseek-v4.1-flash"}, {ID: "glm-5.2"}}
+	dynamicModelsCache.fetched = time.Now()
+	dynamicModelsCache.Unlock()
+
+	h := NewHandler(Config{Pool: testPoolWith(&auth.Auth{UID: "u1", AccessToken: "at", ExpiresAt: 9999999999}), Upstream: upstream.New()})
+	cases := []struct {
+		in   string
+		want string
+	}{
+		{"deepseek-v4.1-flash-1214", "deepseek-v4.1-flash"},
+		{"deepseek-v4.1-flash-1214__dev", "deepseek-v4.1-flash"},
+		{"deepseek-v4.1-flash", "deepseek-v4.1-flash"},
+	}
+	for _, c := range cases {
+		got, err := h.mapModel(c.in)
+		if err != nil || got != c.want {
+			t.Errorf("mapModel(%q)=%q err=%v want %q", c.in, got, err, c.want)
+		}
+	}
+	if _, err := h.mapModel("deepseek-v4.1-flash-abc"); err == nil {
+		t.Error("non-numeric suffix should not alias")
+	}
+	if _, err := h.mapModel("unknown-model-1214"); err == nil {
+		t.Error("unknown base should not alias")
+	}
+}
+
 func TestModelsEndpoint(t *testing.T) {
 	h := NewHandler(Config{Pool: testPoolWith(&auth.Auth{UID: "u1", AccessToken: "at", ExpiresAt: 9999999999}), Upstream: upstream.New()})
 	req := httptest.NewRequest("GET", "/v1/models", nil)

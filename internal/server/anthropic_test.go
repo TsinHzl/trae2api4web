@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
 	"trae2api-web/internal/auth"
 	"trae2api-web/internal/upstream"
@@ -231,6 +232,56 @@ func TestAnthropicClaudeModelFallback(t *testing.T) {
 	}
 	if gotModel != "glm-5.2" {
 		t.Errorf("upstream model=%q want glm-5.2", gotModel)
+	}
+}
+
+func TestAnthropicNumericSuffixAlias(t *testing.T) {
+	isolateDynamicModelsCache(t)
+	dynamicModelsCache.Lock()
+	dynamicModelsCache.ids = []upstream.ModelInfo{{ID: "deepseek-v4.1-flash"}, {ID: "glm-5.2"}}
+	dynamicModelsCache.fetched = time.Now()
+	dynamicModelsCache.Unlock()
+
+	var gotModel string
+	up := &upstream.Client{
+		HTTP: &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			raw, _ := io.ReadAll(r.Body)
+			var payload map[string]any
+			_ = json.Unmarshal(raw, &payload)
+			gotModel, _ = payload["model"].(string)
+			return &http.Response{
+				StatusCode: 200,
+				Header:     http.Header{"Content-Type": []string{"text/event-stream"}},
+				Body:       io.NopCloser(strings.NewReader(soloSSE)),
+			}, nil
+		})},
+		AgentHost: "https://fake.example",
+		UgHost:    "https://fake.example",
+		OAuthHost: "https://fake.example",
+		ClientID:  upstream.ClientID,
+	}
+	h := NewHandler(Config{
+		Pool:     testPoolWith(&auth.Auth{UID: "u1", AccessToken: "at1", ExpiresAt: 9999999999}),
+		Upstream: up,
+	})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("POST", "/v1/messages",
+		strings.NewReader(`{"model":"deepseek-v4.1-flash-1214","stream":true,"messages":[{"role":"user","content":"hi"}]}`)))
+	if rec.Code != 200 {
+		t.Fatalf("code=%d body=%s", rec.Code, rec.Body)
+	}
+	if gotModel != "deepseek-v4.1-flash" {
+		t.Errorf("upstream model=%q want deepseek-v4.1-flash", gotModel)
+	}
+}
+
+func TestAnthropicUnknownModel400(t *testing.T) {
+	h := newAnthropicHandler(t, func(string) (int, string, bool) { return 200, soloSSE, true })
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("POST", "/v1/messages",
+		strings.NewReader(`{"model":"does-not-exist-xyz","messages":[{"role":"user","content":"hi"}]}`)))
+	if rec.Code != 400 {
+		t.Errorf("code=%d body=%s", rec.Code, rec.Body)
 	}
 }
 

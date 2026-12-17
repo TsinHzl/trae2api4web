@@ -148,6 +148,7 @@ claude
 说明：
 
 - Claude Code 内置模型名（如 `claude-sonnet-4-5-*`）会被自动映射到 `TW2A_DEFAULT_MODEL`（默认 `glm-5.2`），无需改动 Claude Code 配置。
+- 「模型名-纯数字」形式会别名到基础模型（如 `deepseek-v4.1-flash-1214` → `deepseek-v4.1-flash`）；其他未知模型名返回 400，不再静默换模型。
 - 也可直接把 `ANTHROPIC_MODEL` 设为 TRAE 模型 ID（如 `glm-5.2`），请求将原样使用该模型。
 - `/v1` 接口不校验任何鉴权头；`x-api-key` / `Authorization` 仅为兼容客户端而忽略。
 - `messages` 中的 `role:"system"` 提示（Claude Code 的 hook/MCP 状态等）会按出现顺序归并到顶部 system 消息，仅保证全局 system 语义。

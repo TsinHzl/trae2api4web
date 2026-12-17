@@ -148,10 +148,11 @@ func (h *Handler) status(w http.ResponseWriter, r *http.Request) {
 
 // mapModel 将客户端传入的 model 映射为 config_name（SPEC §4.5）：
 //
-//	"glm-5.2"（config_name）        → 直接转发
-//	"glm-5.2__dev"（内部名）        → 去掉后缀映射回 config_name
-//	"auto" / ""                     → 默认模型
-//	其他未知                        → 400
+//	"glm-5.2"（config_name）              → 直接转发
+//	"glm-5.2__dev"（内部名）              → 去掉后缀映射回 config_name
+//	"deepseek-v4.1-flash-1214"（版本后缀）→ 去掉纯数字后缀 → deepseek-v4.1-flash
+//	"auto" / ""                           → 默认模型
+//	其他未知                              → 400
 func (h *Handler) mapModel(model string) (string, error) {
 	model = strings.TrimSpace(model)
 	if model == "" || model == "auto" {
@@ -170,7 +171,25 @@ func (h *Handler) mapModel(model string) (string, error) {
 	if h.knownModel(norm) {
 		return norm, nil
 	}
+	// 版本后缀别名：已知模型名 + "-<纯数字>"（deepseek-v4.1-flash-1214 → deepseek-v4.1-flash）
+	if trimmed, ok := trimNumericSuffix(base); ok && h.knownModel(trimmed) {
+		return trimmed, nil
+	}
 	return "", fmt.Errorf("unknown model %q", model)
+}
+
+// trimNumericSuffix 去掉末尾 "-<纯数字>" 段；不含该形式时返回 ok=false。
+func trimNumericSuffix(s string) (string, bool) {
+	i := strings.LastIndex(s, "-")
+	if i <= 0 || i == len(s)-1 {
+		return "", false
+	}
+	for _, r := range s[i+1:] {
+		if r < '0' || r > '9' {
+			return "", false
+		}
+	}
+	return s[:i], true
 }
 
 // normalizeModelName 将下划线命名的内部名归一化为 config_name 风格（横线分隔）。
