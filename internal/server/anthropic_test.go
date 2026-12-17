@@ -235,8 +235,9 @@ func TestAnthropicClaudeModelFallback(t *testing.T) {
 	}
 }
 
-func TestAnthropicNumericSuffixAlias(t *testing.T) {
+func TestAnthropicUnknownModelPassthrough(t *testing.T) {
 	isolateDynamicModelsCache(t)
+	// 基础模型在表内：验证版本后缀不会被别名到基础模型，而是原样透传。
 	dynamicModelsCache.Lock()
 	dynamicModelsCache.ids = []upstream.ModelInfo{{ID: "deepseek-v4.1-flash"}, {ID: "glm-5.2"}}
 	dynamicModelsCache.fetched = time.Now()
@@ -264,24 +265,25 @@ func TestAnthropicNumericSuffixAlias(t *testing.T) {
 		Pool:     testPoolWith(&auth.Auth{UID: "u1", AccessToken: "at1", ExpiresAt: 9999999999}),
 		Upstream: up,
 	})
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("POST", "/v1/messages",
-		strings.NewReader(`{"model":"deepseek-v4.1-flash-1214","stream":true,"messages":[{"role":"user","content":"hi"}]}`)))
-	if rec.Code != 200 {
-		t.Fatalf("code=%d body=%s", rec.Code, rec.Body)
+	cases := []struct {
+		name  string
+		model string
+	}{
+		{"version suffix", "deepseek-v4.1-flash-1214"},
+		{"unknown", "does-not-exist-xyz"},
 	}
-	if gotModel != "deepseek-v4.1-flash" {
-		t.Errorf("upstream model=%q want deepseek-v4.1-flash", gotModel)
-	}
-}
-
-func TestAnthropicUnknownModel400(t *testing.T) {
-	h := newAnthropicHandler(t, func(string) (int, string, bool) { return 200, soloSSE, true })
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest("POST", "/v1/messages",
-		strings.NewReader(`{"model":"does-not-exist-xyz","messages":[{"role":"user","content":"hi"}]}`)))
-	if rec.Code != 400 {
-		t.Errorf("code=%d body=%s", rec.Code, rec.Body)
+	for _, c := range cases {
+		gotModel = ""
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequest("POST", "/v1/messages",
+			strings.NewReader(`{"model":"`+c.model+`","stream":true,"messages":[{"role":"user","content":"hi"}]}`)))
+		if rec.Code != 200 {
+			t.Errorf("%s: code=%d body=%s", c.name, rec.Code, rec.Body)
+			continue
+		}
+		if gotModel != c.model {
+			t.Errorf("%s: upstream model=%q want %q", c.name, gotModel, c.model)
+		}
 	}
 }
 

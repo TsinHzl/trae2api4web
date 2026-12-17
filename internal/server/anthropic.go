@@ -3,7 +3,6 @@ package server
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -44,9 +43,8 @@ func (h *Handler) readAnthropicBody(w http.ResponseWriter, r *http.Request) ([]b
 }
 
 // mapAnthropicModel 将 Anthropic 模型名映射为 TRAE config_name。
-// 已知 TRAE 模型（含「-数字」版本后缀别名）直接使用；
-// Claude 内置模型名回退默认模型，保证 Claude Code 开箱可用；
-// 其他未知模型名返回错误，避免静默换成默认模型。
+// 已知 TRAE 模型直接使用；未列入模型表的名字原样透传，由上游判定；
+// Claude 内置模型名回退默认模型，保证 Claude Code 开箱可用。
 func (h *Handler) mapAnthropicModel(model string) (string, error) {
 	model = strings.TrimSpace(model)
 	if model == "" || model == "auto" {
@@ -57,13 +55,10 @@ func (h *Handler) mapAnthropicModel(model string) (string, error) {
 		model = model[:i]
 	}
 	model = strings.TrimSuffix(model, "-thinking")
-	if config, err := h.mapModel(model); err == nil {
-		return config, nil
-	}
 	if strings.HasPrefix(strings.ToLower(model), "claude-") {
 		return h.cfg.DefaultModel, nil
 	}
-	return "", fmt.Errorf("unknown model %q", model)
+	return h.mapModel(model)
 }
 
 // anthropicMessages 处理 POST /v1/messages。
