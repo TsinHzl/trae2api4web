@@ -1,0 +1,31 @@
+internal/server/handler.go
+  70f8f7e5002f40bc 151-155,174-177,181-192
+internal/server/anthropic.go
+  70f8f7e5002f40bc 6,47-49,63-66
+README.md
+  70f8f7e5002f40bc 151
+internal/server/anthropic_test.go
+  70f8f7e5002f40bc 10,238-287
+internal/server/handler_test.go
+  70f8f7e5002f40bc 234-263
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.1.20",
+  "base_commit_sha": "43b2c11e88d3e8e036884771176c9dd889f08a45",
+  "prompts": {
+    "70f8f7e5002f40bc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bcfbd4cc-664f-46ad-a41f-2d0ca934a484",
+        "model": "deepseek-v4.1-flash"
+      },
+      "human_author": "TsinHzl <tsinhzl@icloud.com>",
+      "messages": [],
+      "total_additions": 113,
+      "total_deletions": 6,
+      "accepted_lines": 113,
+      "overriden_lines": 0
+    }
+  }
+}
